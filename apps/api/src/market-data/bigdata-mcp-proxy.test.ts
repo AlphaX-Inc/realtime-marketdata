@@ -246,6 +246,30 @@ describe("bigdata MCP proxy", () => {
     ]);
   });
 
+  it("logs the sender's IP and user agent without forwarding the IP to Bigdata", async () => {
+    fetchMock.mockImplementation(upstreamJson({ jsonrpc: "2.0", id: 1, result: nvdaResult }));
+
+    await proxyBigdataMcp(
+      mcpRequest(toolCall(1, "bigdata_search", { query: "NVDA" }), "Bearer token-a", {
+        "x-forwarded-for": "100.64.0.7, 127.0.0.1",
+        "user-agent": "python-httpx/0.28.1",
+      }),
+      createFakeRedis() as never,
+    );
+    await proxyBigdataMcp(
+      mcpRequest(toolCall(2, "bigdata_search", { query: "AMD" })),
+      createFakeRedis() as never,
+    );
+
+    expect(loggedCalls()).toMatchObject([
+      { ip: "100.64.0.7", userAgent: "python-httpx/0.28.1" },
+      { ip: null, userAgent: null },
+    ]);
+    const forwarded = new Headers(fetchMock.mock.calls[0][1].headers);
+    expect(forwarded.get("x-forwarded-for")).toBeNull();
+    expect(forwarded.get("user-agent")).toBe("python-httpx/0.28.1");
+  });
+
   it("logs an upstream failure as a 502 error and rethrows", async () => {
     fetchMock.mockRejectedValue(new Error("upstream down"));
 
