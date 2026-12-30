@@ -9,7 +9,10 @@ http://:{{ caddy_port }} {
 	@api path /api /api/*
 	handle @api {
 		uri strip_prefix /api
-		reverse_proxy {{ api_host }}:{{ api_port }}
+		reverse_proxy {{ api_host }}:{{ api_port }} {
+			# Tailscale Serve connects from loopback; keep the client IP it sends.
+			trusted_proxies 127.0.0.1/32 ::1/128
+		}
 	}
 
 	handle /ws/prices {

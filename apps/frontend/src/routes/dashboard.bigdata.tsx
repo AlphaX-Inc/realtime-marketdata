@@ -100,6 +100,8 @@ function CallDetail({ call }: { call: BigdataCall }) {
     { label: "Status", value: String(meta.status ?? "-") },
     { label: "Duration", value: `${String(meta.durationMs ?? "-")} ms` },
     { label: "Caller", value: String(meta.caller ?? "-") },
+    { label: "IP address", value: String(meta.ip ?? "-") },
+    { label: "User agent", value: String(meta.userAgent ?? "-") },
     { label: "Cache key", value: String(meta.key ?? "-") },
   ];
 
@@ -278,8 +280,8 @@ function BigdataPage() {
               <CardTitle>Recent calls</CardTitle>
               <CardDescription>
                 Newest first, kept for 7 days. Reason says why a call failed, or why a MISS found
-                nothing cached. Caller is a fingerprint of the Bearer token. This view refreshes
-                every 10 seconds.
+                nothing cached. Caller is a fingerprint of the Bearer token. Sender is the IP
+                address and app that made the call. This view refreshes every 10 seconds.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -293,6 +295,7 @@ function BigdataPage() {
                     <TableHead className="text-right">Status</TableHead>
                     <TableHead className="text-right">ms</TableHead>
                     <TableHead>Caller</TableHead>
+                    <TableHead>Sender</TableHead>
                     <TableHead>Args</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -336,6 +339,14 @@ function BigdataPage() {
                         </TableCell>
                         <TableCell className="font-mono text-xs">
                           {String(meta.caller ?? "-")}
+                        </TableCell>
+                        <TableCell className="max-w-[200px] font-mono text-xs">
+                          <p className="whitespace-nowrap">{String(meta.ip ?? "-")}</p>
+                          {meta.userAgent ? (
+                            <p className="truncate text-muted-foreground">
+                              {String(meta.userAgent)}
+                            </p>
+                          ) : null}
                         </TableCell>
                         <TableCell className="max-w-[320px] truncate font-mono text-xs">
                           {args || "-"}

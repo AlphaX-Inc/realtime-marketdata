@@ -6,6 +6,7 @@
   "packageManager": "pnpm@10.30.3",
   "scripts": {
     "dev": "pnpm --parallel --filter @realtime-pricing/api --filter @realtime-pricing/frontend dev",
+    "dev:infra": "docker compose -f docker-compose.dev.yaml up -d --wait",
     "dev:api": "pnpm --filter @realtime-pricing/api dev",
     "dev:worker": "pnpm --filter @realtime-pricing/api dev:worker",
     "dev:frontend": "pnpm --filter @realtime-pricing/frontend dev",

@@ -11,7 +11,14 @@ type JsonRpcId = string | number;
 type Failure = { reason: string; detail: string };
 
 const dayTtlSeconds = 60 * 60 * 24;
-const droppedRequestHeaders = ["host", "content-length", "connection", "accept-encoding"];
+const droppedRequestHeaders = [
+  "host",
+  "content-length",
+  "connection",
+  "accept-encoding",
+  // The sender's private address is for our own log, not for Bigdata.
+  "x-forwarded-for",
+];
 // fetch already decoded the body, so the upstream framing headers no longer apply.
 const droppedResponseHeaders = [
   "content-encoding",
@@ -90,6 +97,15 @@ function parseToolCall(message: unknown) {
 
 function sha256(text: string) {
   return createHash("sha256").update(text).digest("hex");
+}
+
+// Which machine and app sent a call; every sender shares one Bearer token, so `caller` can't tell.
+// Tailscale Serve sets the first address, and Caddy keeps it (see Caddyfile.j2).
+function describeSender(headers: Headers) {
+  return {
+    ip: headers.get("x-forwarded-for")?.split(",")[0].trim().slice(0, 64) || null,
+    userAgent: headers.get("user-agent")?.slice(0, 200) || null,
+  };
 }
 
 function findResponse(text: string, contentType: string | null, id: JsonRpcId) {
@@ -204,6 +220,7 @@ export async function proxyBigdataMcp(
         durationMs: Date.now() - startedAt,
         // Fingerprint only; the raw Bearer token is never stored.
         caller: sha256(token).slice(0, 12),
+        ...describeSender(request.headers),
         args: args.slice(0, 300),
         // Same tool + key = same cache entry; the dashboard derives miss reasons from it.
         key: hash.slice(0, 16),
